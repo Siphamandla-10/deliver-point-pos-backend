@@ -1,0 +1,68 @@
+[
+  {
+    "filename": "Coca-Cola 330ml",
+    "originalPath": "product-images\\beverages\\Coca-Cola 330ml.jpg",
+    "url": "https://res.cloudinary.com/dsls9rm5j/image/upload/v1766684803/pos-products/akedejx35wklmmxfcygl.jpg",
+    "publicId": "pos-products/akedejx35wklmmxfcygl"
+  },
+  {
+    "filename": "Coca-Cola 500ml",
+    "originalPath": "product-images\\beverages\\Coca-Cola 500ml.jpg",
+    "url": "https://res.cloudinary.com/dsls9rm5j/image/upload/v1766684805/pos-products/rfbaowj3dfhznrrhbcag.jpg",
+    "publicId": "pos-products/rfbaowj3dfhznrrhbcag"
+  },
+  {
+    "filename": "coca-cola",
+    "originalPath": "product-images\\beverages\\coca-cola.jpg",
+    "url": "https://res.cloudinary.com/dsls9rm5j/image/upload/v1766684806/pos-products/lm7u7mebf38j6iv7ry4a.jpg",
+    "publicId": "pos-products/lm7u7mebf38j6iv7ry4a"
+  },
+  {
+    "filename": "Fanta Orange 330ml",
+    "originalPath": "product-images\\beverages\\Fanta Orange 330ml.jpg",
+    "url": "https://res.cloudinary.com/dsls9rm5j/image/upload/v1766684808/pos-products/tdaqtfmad4w1iaefdsfn.jpg",
+    "publicId": "pos-products/tdaqtfmad4w1iaefdsfn"
+  },
+  {
+    "filename": "Mineral Water 1.5L",
+    "originalPath": "product-images\\beverages\\Mineral Water 1.5L.jpg",
+    "url": "https://res.cloudinary.com/dsls9rm5j/image/upload/v1766684810/pos-products/eomwphihf1lrzvcn9mrn.jpg",
+    "publicId": "pos-products/eomwphihf1lrzvcn9mrn"
+  },
+  {
+    "filename": "Mineral Water 500ml",
+    "originalPath": "product-images\\beverages\\Mineral Water 500ml.jpg",
+    "url": "https://res.cloudinary.com/dsls9rm5j/image/upload/v1766684811/pos-products/pzoaxq6rhoqjbscain45.jpg",
+    "publicId": "pos-products/pzoaxq6rhoqjbscain45"
+  },
+  {
+    "filename": "Mineral Water 500ml",
+    "originalPath": "product-images\\beverages\\Mineral Water 500ml.webp",
+    "url": "https://res.cloudinary.com/dsls9rm5j/image/upload/v1766684813/pos-products/j1mxcqfpxdzom9x7zmxt.webp",
+    "publicId": "pos-products/j1mxcqfpxdzom9x7zmxt"
+  },
+  {
+    "filename": "water-bottle",
+    "originalPath": "product-images\\beverages\\water-bottle.jpg",
+    "url": "https://res.cloudinary.com/dsls9rm5j/image/upload/v1766684814/pos-products/n6lt7s2uf10cz7vydmxl.jpg",
+    "publicId": "pos-products/n6lt7s2uf10cz7vydmxl"
+  },
+  {
+    "filename": "milk-2l",
+    "originalPath": "product-images\\dairy\\milk-2l.jpg",
+    "url": "https://res.cloudinary.com/dsls9rm5j/image/upload/v1766684816/pos-products/lts8zbr5d1stuabxoucp.jpg",
+    "publicId": "pos-products/lts8zbr5d1stuabxoucp"
+  },
+  {
+    "filename": "white-bread",
+    "originalPath": "product-images\\dairy\\white-bread.jpg",
+    "url": "https://res.cloudinary.com/dsls9rm5j/image/upload/v1766684818/pos-products/kfptwqjv1ogw7fyle5gs.jpg",
+    "publicId": "pos-products/kfptwqjv1ogw7fyle5gs"
+  },
+  {
+    "filename": "lays-chips",
+    "originalPath": "product-images\\snacks\\lays-chips.jpg",
+    "url": "https://res.cloudinary.com/dsls9rm5j/image/upload/v1766684820/pos-products/tzno8r0yewgfdwvo62ct.jpg",
+    "publicId": "pos-products/tzno8r0yewgfdwvo62ct"
+  }
+]
