@@ -1,45 +1,65 @@
 const mongoose = require('mongoose');
 
+const TransactionItemSchema = new mongoose.Schema({
+  product: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Product',
+    required: true
+  },
+  productName: {
+    type: String,
+    required: true
+  },
+  quantity: {
+    type: Number,
+    required: true,
+    min: [1, 'Quantity must be at least 1']
+  },
+  price: {
+    type: Number,
+    required: true,
+    min: [0, 'Price cannot be negative']
+  },
+  taxable: {
+    type: Boolean,
+    default: true
+  },
+  taxRate: {
+    type: Number,
+    default: 15,
+    min: [0, 'Tax rate cannot be negative']
+  },
+  subtotal: {
+    type: Number,
+    required: true
+  },
+  tax: {
+    type: Number,
+    default: 0
+  },
+  total: {
+    type: Number,
+    required: true
+  }
+});
+
 const TransactionSchema = new mongoose.Schema({
   transactionNumber: {
     type: String,
-    required: true,
+    required: false, // Will be auto-generated in pre-save hook
     unique: true,
-    index: true
+    sparse: true // Allows multiple null values during creation
   },
-  items: [{
-    product: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Product',
-      required: true
-    },
-    productName: {
-      type: String,
-      required: true
-    },
-    quantity: {
-      type: Number,
-      required: true,
-      min: [1, 'Quantity must be at least 1']
-    },
-    price: {
-      type: Number,
-      required: true,
-      min: [0, 'Price cannot be negative']
-    },
-    subtotal: {
-      type: Number,
-      required: true
-    },
-    tax: {
-      type: Number,
-      default: 0
-    },
-    total: {
-      type: Number,
-      required: true
+  items: {
+    type: [TransactionItemSchema],
+    required: true,
+    validate: {
+      validator: function(items) {
+        return items && items.length > 0;
+      },
+      message: 'Transaction must have at least one item'
     }
-  }],
+  },
   subtotal: {
     type: Number,
     required: true,
@@ -52,16 +72,13 @@ const TransactionSchema = new mongoose.Schema({
   },
   discountType: {
     type: String,
-    enum: {
-      values: ['amount', 'percentage'],
-      message: '{VALUE} is not a valid discount type'
-    },
+    enum: ['amount', 'percentage'],
     default: 'amount'
   },
   tax: {
     type: Number,
     required: true,
-    default: 0
+    min: [0, 'Tax cannot be negative']
   },
   total: {
     type: Number,
@@ -72,9 +89,10 @@ const TransactionSchema = new mongoose.Schema({
     type: String,
     required: true,
     enum: {
-      values: ['cash', 'card', 'check', 'mobile'],
+      values: ['cash', 'card', 'mobile', 'check'],
       message: '{VALUE} is not a valid payment method'
-    }
+    },
+    default: 'cash'
   },
   amountPaid: {
     type: Number,
@@ -86,20 +104,10 @@ const TransactionSchema = new mongoose.Schema({
     default: 0,
     min: [0, 'Change cannot be negative']
   },
-  status: {
-    type: String,
-    enum: {
-      values: ['completed', 'refunded', 'void'],
-      message: '{VALUE} is not a valid status'
-    },
-    default: 'completed',
-    index: true
-  },
   cashier: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true,
-    index: true
+    required: true
   },
   cashierName: {
     type: String,
@@ -114,122 +122,104 @@ const TransactionSchema = new mongoose.Schema({
     type: String,
     default: 'Walk-in'
   },
-  comment: {
+  status: {
     type: String,
-    maxlength: [500, 'Comment cannot be more than 500 characters']
+    enum: {
+      values: ['pending', 'completed', 'refunded', 'void'],
+      message: '{VALUE} is not a valid status'
+    },
+    default: 'pending'
   },
   refundReason: {
     type: String,
-    maxlength: [500, 'Refund reason cannot be more than 500 characters']
+    default: null
   },
   refundedAt: {
-    type: Date
+    type: Date,
+    default: null
   },
   voidedAt: {
-    type: Date
+    type: Date,
+    default: null
+  },
+  comment: {
+    type: String,
+    trim: true,
+    maxlength: [500, 'Comment cannot exceed 500 characters']
   }
 }, {
   timestamps: true
 });
 
-// Generate transaction number before saving (TRX-YYYYMMDD-XXXXXX)
-TransactionSchema.pre('save', async function(next) {
-  if (this.isNew) {
-    const date = new Date();
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    
-    // Get the start and end of today
-    const startOfDay = new Date(date.setHours(0, 0, 0, 0));
-    const endOfDay = new Date(date.setHours(23, 59, 59, 999));
-    
-    // Count today's transactions
-    const count = await this.constructor.countDocuments({
-      createdAt: { $gte: startOfDay, $lte: endOfDay }
-    });
-    
-    // Generate sequence number (6 digits)
-    const sequence = String(count + 1).padStart(6, '0');
-    
-    // Format: TRX-YYYYMMDD-XXXXXX
-    this.transactionNumber = `TRX-${year}${month}${day}-${sequence}`;
-  }
-  next();
-});
+// Create indexes for faster searches
+TransactionSchema.index({ transactionNumber: 1 });
+TransactionSchema.index({ cashier: 1 });
+TransactionSchema.index({ customer: 1 });
+TransactionSchema.index({ status: 1 });
+TransactionSchema.index({ createdAt: -1 });
+TransactionSchema.index({ paymentMethod: 1 });
 
-// Pre-save hook to update refunded/voided timestamps
-TransactionSchema.pre('save', function(next) {
-  if (this.isModified('status')) {
-    if (this.status === 'refunded' && !this.refundedAt) {
-      this.refundedAt = new Date();
-    } else if (this.status === 'void' && !this.voidedAt) {
-      this.voidedAt = new Date();
+// Generate transaction number before saving
+TransactionSchema.pre('save', async function(next) {
+  if (!this.transactionNumber) {
+    try {
+      const date = new Date();
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      
+      // Count today's transactions to get sequential number
+      const startOfDay = new Date(date.setHours(0, 0, 0, 0));
+      const endOfDay = new Date(date.setHours(23, 59, 59, 999));
+      
+      const count = await this.constructor.countDocuments({
+        createdAt: { $gte: startOfDay, $lte: endOfDay }
+      });
+      
+      const sequence = String(count + 1).padStart(4, '0');
+      this.transactionNumber = `TXN-${year}${month}${day}-${sequence}`;
+      
+      console.log('Generated transaction number:', this.transactionNumber);
+    } catch (error) {
+      console.error('Error generating transaction number:', error);
+      return next(error);
     }
   }
   next();
 });
 
-// Create indexes for faster queries
-TransactionSchema.index({ transactionNumber: 1 });
-TransactionSchema.index({ createdAt: -1 });
-TransactionSchema.index({ status: 1 });
-TransactionSchema.index({ cashier: 1, createdAt: -1 });
-TransactionSchema.index({ customer: 1, createdAt: -1 });
-TransactionSchema.index({ paymentMethod: 1 });
-
-// Compound index for date range queries
-TransactionSchema.index({ status: 1, createdAt: -1 });
-
-// Virtual for total items count
+// Virtual for total items
 TransactionSchema.virtual('totalItems').get(function() {
   return this.items.reduce((sum, item) => sum + item.quantity, 0);
 });
 
-// Virtual for profit (requires product cost data)
-TransactionSchema.virtual('profit').get(function() {
-  // This would need product cost data to calculate
-  // For now, return 0 - implement when needed
-  return 0;
-});
-
-// Virtual for formatted transaction number
-TransactionSchema.virtual('formattedNumber').get(function() {
-  return this.transactionNumber;
-});
-
-// Virtual to check if refundable (completed and within time limit)
+// Virtual to check if refundable (within 30 days)
 TransactionSchema.virtual('isRefundable').get(function() {
   if (this.status !== 'completed') return false;
-  
-  // Check if within 30 days
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-  
   return this.createdAt > thirtyDaysAgo;
 });
 
-// Instance method to add comment
-TransactionSchema.methods.addComment = async function(comment) {
-  this.comment = comment;
-  await this.save();
-  return this;
-};
-
-// Instance method to refund
+// Method to refund transaction
 TransactionSchema.methods.refund = async function(reason) {
   if (this.status !== 'completed') {
     throw new Error('Only completed transactions can be refunded');
   }
   
+  if (!this.isRefundable) {
+    throw new Error('Transaction is no longer refundable (30 days limit)');
+  }
+  
   this.status = 'refunded';
   this.refundReason = reason;
   this.refundedAt = new Date();
+  
   await this.save();
   return this;
 };
 
-// Instance method to void
+// Method to void transaction
 TransactionSchema.methods.void = async function() {
   if (this.status === 'void') {
     throw new Error('Transaction already voided');
@@ -237,81 +227,56 @@ TransactionSchema.methods.void = async function() {
   
   this.status = 'void';
   this.voidedAt = new Date();
+  
   await this.save();
   return this;
 };
 
-// Static method to get today's transactions
-TransactionSchema.statics.getTodayTransactions = function() {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  
-  return this.find({
-    createdAt: { $gte: today, $lt: tomorrow },
-    status: 'completed'
-  }).sort({ createdAt: -1 });
-};
-
-// Static method to get transactions by date range
-TransactionSchema.statics.getByDateRange = function(startDate, endDate) {
-  return this.find({
-    createdAt: { $gte: startDate, $lte: endDate }
-  }).sort({ createdAt: -1 });
-};
-
 // Static method to get sales summary
 TransactionSchema.statics.getSalesSummary = async function(startDate, endDate) {
-  const query = { status: 'completed' };
+  const match = { status: 'completed' };
   
-  if (startDate && endDate) {
-    query.createdAt = { $gte: startDate, $lte: endDate };
+  if (startDate || endDate) {
+    match.createdAt = {};
+    if (startDate) match.createdAt.$gte = new Date(startDate);
+    if (endDate) match.createdAt.$lte = new Date(endDate);
   }
   
   const result = await this.aggregate([
-    { $match: query },
+    { $match: match },
     {
       $group: {
         _id: null,
-        totalSales: { $sum: '$total' },
         totalTransactions: { $sum: 1 },
-        totalDiscount: { $sum: '$discount' },
+        totalSales: { $sum: '$total' },
         totalTax: { $sum: '$tax' },
-        averageTransaction: { $avg: '$total' },
-        totalItems: { 
-          $sum: { 
-            $reduce: {
-              input: '$items',
-              initialValue: 0,
-              in: { $add: ['$$value', '$$this.quantity'] }
-            }
-          }
-        }
+        totalDiscount: { $sum: '$discount' },
+        averageTransaction: { $avg: '$total' }
       }
     }
   ]);
   
   return result[0] || {
-    totalSales: 0,
     totalTransactions: 0,
-    totalDiscount: 0,
+    totalSales: 0,
     totalTax: 0,
-    averageTransaction: 0,
-    totalItems: 0
+    totalDiscount: 0,
+    averageTransaction: 0
   };
 };
 
 // Static method to get payment method breakdown
 TransactionSchema.statics.getPaymentMethodBreakdown = async function(startDate, endDate) {
-  const query = { status: 'completed' };
+  const match = { status: 'completed' };
   
-  if (startDate && endDate) {
-    query.createdAt = { $gte: startDate, $lte: endDate };
+  if (startDate || endDate) {
+    match.createdAt = {};
+    if (startDate) match.createdAt.$gte = new Date(startDate);
+    if (endDate) match.createdAt.$lte = new Date(endDate);
   }
   
   const result = await this.aggregate([
-    { $match: query },
+    { $match: match },
     {
       $group: {
         _id: '$paymentMethod',
@@ -327,14 +292,16 @@ TransactionSchema.statics.getPaymentMethodBreakdown = async function(startDate, 
 
 // Static method to get top selling items
 TransactionSchema.statics.getTopSellingItems = async function(limit = 10, startDate, endDate) {
-  const query = { status: 'completed' };
+  const match = { status: 'completed' };
   
-  if (startDate && endDate) {
-    query.createdAt = { $gte: startDate, $lte: endDate };
+  if (startDate || endDate) {
+    match.createdAt = {};
+    if (startDate) match.createdAt.$gte = new Date(startDate);
+    if (endDate) match.createdAt.$lte = new Date(endDate);
   }
   
   const result = await this.aggregate([
-    { $match: query },
+    { $match: match },
     { $unwind: '$items' },
     {
       $group: {
@@ -353,30 +320,32 @@ TransactionSchema.statics.getTopSellingItems = async function(limit = 10, startD
 
 // Static method to get cashier performance
 TransactionSchema.statics.getCashierPerformance = async function(cashierId, startDate, endDate) {
-  const query = { 
-    cashier: cashierId,
+  const match = {
+    cashier: mongoose.Types.ObjectId(cashierId),
     status: 'completed'
   };
   
-  if (startDate && endDate) {
-    query.createdAt = { $gte: startDate, $lte: endDate };
+  if (startDate || endDate) {
+    match.createdAt = {};
+    if (startDate) match.createdAt.$gte = new Date(startDate);
+    if (endDate) match.createdAt.$lte = new Date(endDate);
   }
   
   const result = await this.aggregate([
-    { $match: query },
+    { $match: match },
     {
       $group: {
         _id: null,
-        totalSales: { $sum: '$total' },
         totalTransactions: { $sum: 1 },
+        totalSales: { $sum: '$total' },
         averageTransaction: { $avg: '$total' }
       }
     }
   ]);
   
   return result[0] || {
-    totalSales: 0,
     totalTransactions: 0,
+    totalSales: 0,
     averageTransaction: 0
   };
 };
